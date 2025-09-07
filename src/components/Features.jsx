@@ -1,3 +1,4 @@
+import React from "react";
 import { CalendarDays, Bell, Smartphone } from "lucide-react";
 
 const features = [
@@ -30,11 +31,19 @@ function Features() {
         {features.map((feature, index) => (
           <div
             key={index}
-            className="rounded-2xl shadow-lg p-6 bg-white text-center hover:bg-[#ff044f] hover:text-white hover:shadow-xl transition-all duration-300"
+            className="rounded-2xl shadow-lg p-6 bg-white text-center hover:bg-[#ff044f] hover:shadow-xl transition-all duration-300 group"
           >
-            {feature.icon}
-            <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
-            <p className="text-gray-600">{feature.description}</p>
+            {React.cloneElement(feature.icon, {
+              className:
+                feature.icon.props.className +
+                " transition-colors duration-300 group-hover:text-white",
+            })}
+            <h3 className="text-xl font-semibold mb-2 transition-colors duration-300 group-hover:text-white">
+              {feature.title}
+            </h3>
+            <p className="text-gray-600 transition-colors duration-300 group-hover:text-white">
+              {feature.description}
+            </p>
           </div>
         ))}
       </div>
