@@ -13,7 +13,7 @@ function BookingForm({ onBook }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!form.name || !form.date || !form.time) {
+    if (form.name || form.date || form.time) {
       onBook(form);
       setForm({ name: "", date: "", time: "" });
     }
