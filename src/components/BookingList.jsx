@@ -68,7 +68,44 @@ function BookingList({ bookings = [], onCancel, onCheckIn, onComplete }) {
               }
               aria-label={`Mark ${booking.name} as completed`}
               className="inline-flex items-center gap-2 text-sm px-3 py-2 rounded-lg border hover:shadow-sm disabled:opacity-50"
-            ></button>
+            >
+              <CheckCircle className="w-4 h-4" />
+              Complete
+            </button>
+            {/* Cancelling Button */}
+            <button
+              onClick={() => {
+                if (
+                  confirm(
+                    `Cancel booking for ${booking.name} on ${booking.date} at ${booking.time}?`
+                  )
+                ) {
+                  onCancel?.(booking.id);
+                }
+              }}
+              disabled={
+                booking.status === "completed" || booking.status === "cancelled"
+              }
+              aria-label={`Cancel booking for ${booking.name}`}
+              className="inline-flex items-center gap-2 text-sm text-red-500 px-3 py-2 rounded-lg border hover:shadow-sm disabled:opacity-50"
+            >
+              <XCircle className="w-4 h-4" />
+              Cancel
+            </button>
+
+            {/* Deleting Button */}
+            <button
+              onClick={() => {
+                if (confirm(`Permanently remove this booking?`)) {
+                  onCancel?.(booking.id, { remove: true });
+                }
+              }}
+              aria-label="Delete booking"
+              title="Delete booking"
+              className="inline-flex items-center gap-2 text-sm text-red-500 px-3 py-2 rounded-lg border hover:shadow-sm"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
           </div>
         </li>
       ))}
