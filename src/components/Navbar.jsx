@@ -8,7 +8,7 @@ function Navbar({ onBookNow }) {
     <nav className="fixed top-0 left-0 w-full bg-white shadow z-50">
       <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
         {/* Logo */}
-        <a href="#" className="text-2xl font-bold text-blue-600">
+        <a href="#" className="text-2xl font-bold text-black">
           Appointment Booker
         </a>
 
