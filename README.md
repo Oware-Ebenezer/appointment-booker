@@ -14,6 +14,7 @@ Built with **React + Tailwind CSS v4 (alpha)** and Vite for a fast developer exp
 
 ---
 
+## Tech Stack
 ##Tech Stack
 - [React](https://react.dev/) – UI library  
 - [Vite](https://vitejs.dev/) – build tool  
