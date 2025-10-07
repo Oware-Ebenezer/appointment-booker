@@ -1,4 +1,4 @@
-#Appointment Booker
+# Appointment Booker
 
 A simple, modern web app to book, manage, and track appointments seamlessly.  
 Built with **React + Tailwind CSS v4 (alpha)** and Vite for a fast developer experience.  
