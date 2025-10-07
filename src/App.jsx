@@ -1,15 +1,32 @@
+import { useEffect, useState } from "react";
 import Features from "./components/Features";
 import Footer from "./components/Footer";
 import BookingForm from "./components/BookingForm";
 import Hero from "./components/Hero";
 import Navbar from "./components/Navbar";
 import { Toaster, toast } from "sonner";
-import { useState } from "react";
 import Modal from "./components/Modal";
+import BookingList from "./components/BookingList";
 
 function App() {
-  const [bookings, setBookings] = useState([]);
+  const [bookings, setBookings] = useState(() => {
+    const savedBookings = localStorage.getItem("bookings");
+    try {
+      return savedBookings ? JSON.parse(savedBookings) : [];
+    } catch {
+      return [];
+    }
+  });
+
   const [isBookingOpen, setIsBookingOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("bookings", JSON.stringify(bookings));
+    } catch (error) {
+      console.warn("Could not save bookings", error);
+    }
+  }, [bookings]);
 
   const handleBook = (booking) => {
     setBookings([...bookings, booking]);
