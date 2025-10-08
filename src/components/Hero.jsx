@@ -9,7 +9,7 @@ function Hero() {
   };
 
   return (
-    <section className="flex flex-col items-center justify-center text-center py-20 px-6 bg-gray-50">
+    <section className="flex flex-col items-center justify-center text-center py-20 px-6 bg-gray-200">
       <h2 className="text-4xl md:text-5xl font-bold text-gray-800 mb-6">
         <Typewriter
           words={[
