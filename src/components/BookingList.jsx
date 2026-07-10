@@ -1,114 +1,100 @@
-import React from "react";
 import { CheckCircle, UserCheck, XCircle, Trash2 } from "lucide-react";
 
+const STATUS_STYLES = {
+  booked: "bg-yellow-100 text-yellow-800",
+  "checked-in": "bg-blue-100 text-blue-800",
+  completed: "bg-green-100 text-green-800",
+  cancelled: "bg-red-100 text-red-800",
+};
+
+const isClosed = (status) => status === "completed" || status === "cancelled";
+
 function BookingList({ bookings = [], onCancel, onCheckIn, onComplete }) {
-  if (bookings.length === 0 || !bookings) {
-    return <p>No bookings yet. Be the early bird...</p>;
+  if (!bookings || bookings.length === 0) {
+    return (
+      <p className="rounded-lg border border-dashed border-gray-300 p-8 text-center text-gray-500">
+        No bookings yet. Choose “Book now” to add the first one.
+      </p>
+    );
   }
-  const statusBadge = (status) => {
-    switch (status) {
-      case "booked":
-        return "bg-yello-100 text-white";
-      case "checked-in":
-        return "bg-blue-200 text-white";
-      case "completed":
-        return "bg-green-100 text-green-800";
-      case "cancelled":
-        return "bg-red-100 text-red-800";
-      default:
-        return "bg-gray-100 text-gray-800";
-    }
-  };
+
   return (
     <ul className="space-y-3">
-      {bookings.map((booking) => (
-        <li
-          key={booking.id}
-          className="p-4 border rounded-lg shadow-sm flex flex-col md:flex-row md:items-center md:justify-between"
-        >
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-3">
-              <h3 className="font-semibold text-gray-800 truncate">
-                {booking.name}
-              </h3>
-              <span
-                className={`text-sm px-2 py-0.5 rounded-full ${statusBadge(
-                  booking.status
-                )}`}
-              >
-                {booking.status.replace("-", " ")}
-              </span>
-            </div>
-            <p>
-              {booking.service ?? "General"} - {booking.date} at {booking.time}
-            </p>
-            {booking.phone && (
-              <p className="text-sm text-gray-500">Phone: {booking.phone}</p>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            {/* Checking In Button */}
-            <button
-              onClick={() => onCheckIn?.(booking.id)}
-              disabled={
-                booking.status === "checked-in" ||
-                booking.status === "completed" ||
-                booking.status === "cancelled"
-              }
-              aria-label={`Check in ${booking.name}`}
-              className="inline-flex items-center gap-2 text-sm px-3 py-2 rounded-lg border hover:shadow-sm disabled:opacity-50"
-            >
-              <UserCheck className="w-4 h-4" /> Check in
-            </button>
-            {/* Completing Button */}
-            <button
-              onClick={() => onComplete?.(booking.id)}
-              disabled={
-                booking.status === "completed" || booking.status === "cancelled"
-              }
-              aria-label={`Mark ${booking.name} as completed`}
-              className="inline-flex items-center gap-2 text-sm px-3 py-2 rounded-lg border hover:shadow-sm disabled:opacity-50"
-            >
-              <CheckCircle className="w-4 h-4" />
-              Complete
-            </button>
-            {/* Cancelling Button */}
-            <button
-              onClick={() => {
-                if (
-                  confirm(
-                    `Cancel booking for ${booking.name} on ${booking.date} at ${booking.time}?`
-                  )
-                ) {
-                  onCancel?.(booking.id);
-                }
-              }}
-              disabled={
-                booking.status === "completed" || booking.status === "cancelled"
-              }
-              aria-label={`Cancel booking for ${booking.name}`}
-              className="inline-flex items-center gap-2 text-sm text-red-500 px-3 py-2 rounded-lg border hover:shadow-sm disabled:opacity-50"
-            >
-              <XCircle className="w-4 h-4" />
-              Cancel
-            </button>
+      {bookings.map((booking) => {
+        const status = booking.status ?? "booked";
+        const closed = isClosed(status);
 
-            {/* Deleting Button */}
-            <button
-              onClick={() => {
-                if (confirm(`Permanently remove this booking?`)) {
-                  onCancel?.(booking.id, { remove: true });
-                }
-              }}
-              aria-label="Delete booking"
-              title="Delete booking"
-              className="inline-flex items-center gap-2 text-sm text-red-500 px-3 py-2 rounded-lg border hover:shadow-sm"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </div>
-        </li>
-      ))}
+        return (
+          <li
+            key={booking.id}
+            className="flex flex-col gap-3 rounded-lg border p-4 shadow-sm md:flex-row md:items-center md:justify-between"
+          >
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-3">
+                <h3 className="truncate font-semibold text-gray-800">
+                  {booking.name}
+                </h3>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-sm ${
+                    STATUS_STYLES[status] ?? "bg-gray-100 text-gray-800"
+                  }`}
+                >
+                  {status.replace("-", " ")}
+                </span>
+              </div>
+              <p className="text-gray-600">
+                {booking.service ?? "General"} — {booking.date} at{" "}
+                {booking.time}
+              </p>
+              {booking.phone && (
+                <p className="text-sm text-gray-500">Phone: {booking.phone}</p>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onCheckIn?.(booking.id)}
+                disabled={status === "checked-in" || closed}
+                aria-label={`Check in ${booking.name}`}
+                className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <UserCheck className="h-4 w-4" aria-hidden="true" /> Check in
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onComplete?.(booking.id)}
+                disabled={closed}
+                aria-label={`Mark ${booking.name} as completed`}
+                className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <CheckCircle className="h-4 w-4" aria-hidden="true" /> Complete
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onCancel?.(booking.id)}
+                disabled={closed}
+                aria-label={`Cancel booking for ${booking.name}`}
+                className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm text-red-600 hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <XCircle className="h-4 w-4" aria-hidden="true" /> Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onCancel?.(booking.id, { remove: true })}
+                aria-label={`Delete booking for ${booking.name}`}
+                title="Delete booking"
+                className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm text-red-600 hover:shadow-sm"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
