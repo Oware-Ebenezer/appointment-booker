@@ -11,7 +11,7 @@ const features = [
   {
     title: "Reminders & Notification",
     description:
-      "Get email or SMS reminders so your never miss an appointment.",
+      "Get email or SMS reminders so you never miss an appointment.",
     icon: <Bell className="w-12 h-12 text-red-600 mx-auto mb-4" />,
   },
   {
@@ -24,7 +24,7 @@ const features = [
 function Features() {
   return (
     <section id="features" className="py-20 px-6 bg-white">
-      <h2 className="text-2xl font-bold text-center to-gray-800 mb-12">
+      <h2 className="text-2xl font-bold text-center text-gray-800 mb-12">
         Why Choose Appointment Booker?
       </h2>
       <div className="grid gap-8 md:grid-cols-3 max-w-6xl mx-auto">
