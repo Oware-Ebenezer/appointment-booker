@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
 * {
-    font-family: outfit, sans-serif;
+  font-family: "Outfit", sans-serif;
+}
+
+/* Keep anchored sections clear of the fixed navbar when jumped to. */
+section[id] {
+  scroll-margin-top: 5rem;
+}
+
+html {
+  scroll-behavior: smooth;
 }

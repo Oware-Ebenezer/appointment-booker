@@ -1,67 +1,69 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Toaster, toast } from "sonner";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import Features from "./components/Features";
-import BookingList from "./components/BookingList";
+import Pricing from "./components/Pricing";
+import Contact from "./components/Contact";
+import BookingsSection from "./components/BookingsSection";
 import BookingForm from "./components/BookingForm";
 import Modal from "./components/Modal";
 import Footer from "./components/Footer";
+import { useBookings } from "./hooks/useBookings";
 
-const STORAGE_KEY = "bookings";
-
-function loadBookings() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    const parsed = saved ? JSON.parse(saved) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function createId() {
-  return typeof crypto !== "undefined" && crypto.randomUUID
-    ? crypto.randomUUID()
-    : String(Date.now());
-}
+const FORM_TITLE_ID = "booking-form-title";
+const CLOSED = { mode: null, id: null };
 
 function App() {
-  const [bookings, setBookings] = useState(loadBookings);
-  const [isBookingOpen, setIsBookingOpen] = useState(false);
+  const {
+    bookings,
+    getBooking,
+    indexOf,
+    addBooking,
+    updateBooking,
+    setStatus,
+    removeBooking,
+    restoreBooking,
+  } = useBookings();
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
-    } catch (error) {
-      console.warn("Could not save bookings", error);
-    }
-  }, [bookings]);
+  const [dialog, setDialog] = useState(CLOSED);
+  const editing = dialog.mode === "edit" ? getBooking(dialog.id) : null;
 
-  const setStatus = (id, status) =>
-    setBookings((prev) =>
-      prev.map((booking) =>
-        booking.id === id ? { ...booking, status } : booking
-      )
-    );
+  const closeDialog = () => setDialog(CLOSED);
+  const openCreate = () => setDialog({ mode: "create", id: null });
 
-  const handleBook = (payload) => {
-    const id = createId();
-
-    setBookings((prev) => [
-      {
-        id,
-        ...payload,
-        status: "booked",
-        createdAt: new Date().toISOString(),
-      },
-      ...prev,
-    ]);
-
-    setIsBookingOpen(false);
+  const handleCreate = (payload) => {
+    const booking = addBooking(payload);
+    closeDialog();
     toast.success(
-      `Booked for ${payload.name} — ref ${id.slice(0, 8).toUpperCase()}`
+      `Booked for ${booking.name} — ref ${booking.id.slice(0, 8).toUpperCase()}`
     );
+  };
+
+  const handleSaveEdit = (payload) => {
+    const before = getBooking(dialog.id);
+    if (!before) return closeDialog();
+
+    const { id } = before;
+    const rescheduled =
+      before.date !== payload.date || before.time !== payload.time;
+
+    updateBooking(id, payload);
+    closeDialog();
+
+    toast.success(rescheduled ? "Booking rescheduled" : "Booking updated", {
+      action: {
+        label: "Undo",
+        onClick: () =>
+          updateBooking(id, {
+            name: before.name,
+            date: before.date,
+            time: before.time,
+            service: before.service,
+            phone: before.phone,
+          }),
+      },
+    });
   };
 
   const handleCheckIn = (id) => {
@@ -74,25 +76,17 @@ function App() {
     toast.success("Marked as completed");
   };
 
-  // Cancel and delete are both undoable, which is why neither one asks for
+  // Cancel and delete are both undoable, which is why neither asks for
   // confirmation up front.
   const handleCancel = (id, opts = {}) => {
-    const index = bookings.findIndex((booking) => booking.id === id);
-    if (index === -1) return;
-    const target = bookings[index];
+    const target = getBooking(id);
+    if (!target) return;
 
     if (opts.remove) {
-      setBookings((prev) => prev.filter((booking) => booking.id !== id));
+      const index = indexOf(id);
+      removeBooking(id);
       toast.success("Booking deleted", {
-        action: {
-          label: "Undo",
-          onClick: () =>
-            setBookings((prev) => {
-              const next = [...prev];
-              next.splice(index, 0, target);
-              return next;
-            }),
-        },
+        action: { label: "Undo", onClick: () => restoreBooking(target, index) },
       });
       return;
     }
@@ -100,41 +94,53 @@ function App() {
     const previousStatus = target.status;
     setStatus(id, "cancelled");
     toast.success("Booking cancelled", {
-      action: {
-        label: "Undo",
-        onClick: () => setStatus(id, previousStatus),
-      },
+      action: { label: "Undo", onClick: () => setStatus(id, previousStatus) },
     });
   };
 
   return (
     <>
-      <Navbar onBookNow={() => setIsBookingOpen(true)} />
+      <Navbar onBookNow={openCreate} />
 
       {/* Offsets the fixed navbar so the hero doesn't slide under it. */}
       <main className="pt-16">
         <Hero />
         <Features />
+        <Pricing onChoosePlan={openCreate} />
 
-        <section id="bookings" className="mx-auto my-12 max-w-4xl px-6">
-          <h2 className="mb-4 text-2xl font-bold">Your bookings</h2>
-          <BookingList
-            bookings={bookings}
-            onCancel={handleCancel}
-            onCheckIn={handleCheckIn}
-            onComplete={handleComplete}
-          />
-        </section>
+        <BookingsSection
+          bookings={bookings}
+          onBookNow={openCreate}
+          onEdit={(id) => setDialog({ mode: "edit", id })}
+          onCancel={handleCancel}
+          onCheckIn={handleCheckIn}
+          onComplete={handleComplete}
+        />
+
+        <Contact />
       </main>
 
       <Footer />
 
       <Modal
-        isOpen={isBookingOpen}
-        onClose={() => setIsBookingOpen(false)}
-        labelledBy="booking-form-title"
+        isOpen={dialog.mode === "create" || Boolean(editing)}
+        onClose={closeDialog}
+        labelledBy={FORM_TITLE_ID}
       >
-        <BookingForm onBook={handleBook} />
+        {editing ? (
+          <BookingForm
+            // Remount when switching between bookings, so the form's initial
+            // state is rebuilt from the booking being edited.
+            key={editing.id}
+            booking={editing}
+            titleId={FORM_TITLE_ID}
+            title="Edit booking"
+            submitLabel="Save changes"
+            onSubmit={handleSaveEdit}
+          />
+        ) : (
+          <BookingForm titleId={FORM_TITLE_ID} onSubmit={handleCreate} />
+        )}
       </Modal>
 
       <Toaster richColors position="top-right" />

@@ -1,4 +1,5 @@
-import { CheckCircle, UserCheck, XCircle, Trash2 } from "lucide-react";
+import { CheckCircle, Pencil, Trash2, UserCheck, XCircle } from "lucide-react";
+import { isClosed } from "../hooks/useBookings";
 
 const STATUS_STYLES = {
   booked: "bg-yellow-100 text-yellow-800",
@@ -7,9 +8,16 @@ const STATUS_STYLES = {
   cancelled: "bg-red-100 text-red-800",
 };
 
-const isClosed = (status) => status === "completed" || status === "cancelled";
+const actionButton =
+  "inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50";
 
-function BookingList({ bookings = [], onCancel, onCheckIn, onComplete }) {
+function BookingList({
+  bookings = [],
+  onEdit,
+  onCancel,
+  onCheckIn,
+  onComplete,
+}) {
   if (!bookings || bookings.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-gray-300 p-8 text-center text-gray-500">
@@ -22,7 +30,7 @@ function BookingList({ bookings = [], onCancel, onCheckIn, onComplete }) {
     <ul className="space-y-3">
       {bookings.map((booking) => {
         const status = booking.status ?? "booked";
-        const closed = isClosed(status);
+        const closed = isClosed(booking);
 
         return (
           <li
@@ -54,10 +62,20 @@ function BookingList({ bookings = [], onCancel, onCheckIn, onComplete }) {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                onClick={() => onEdit?.(booking.id)}
+                disabled={closed}
+                aria-label={`Edit booking for ${booking.name}`}
+                className={actionButton}
+              >
+                <Pencil className="h-4 w-4" aria-hidden="true" /> Edit
+              </button>
+
+              <button
+                type="button"
                 onClick={() => onCheckIn?.(booking.id)}
                 disabled={status === "checked-in" || closed}
                 aria-label={`Check in ${booking.name}`}
-                className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+                className={actionButton}
               >
                 <UserCheck className="h-4 w-4" aria-hidden="true" /> Check in
               </button>
@@ -67,7 +85,7 @@ function BookingList({ bookings = [], onCancel, onCheckIn, onComplete }) {
                 onClick={() => onComplete?.(booking.id)}
                 disabled={closed}
                 aria-label={`Mark ${booking.name} as completed`}
-                className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+                className={actionButton}
               >
                 <CheckCircle className="h-4 w-4" aria-hidden="true" /> Complete
               </button>
@@ -77,7 +95,7 @@ function BookingList({ bookings = [], onCancel, onCheckIn, onComplete }) {
                 onClick={() => onCancel?.(booking.id)}
                 disabled={closed}
                 aria-label={`Cancel booking for ${booking.name}`}
-                className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm text-red-600 hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+                className={`${actionButton} text-red-600`}
               >
                 <XCircle className="h-4 w-4" aria-hidden="true" /> Cancel
               </button>
@@ -87,7 +105,7 @@ function BookingList({ bookings = [], onCancel, onCheckIn, onComplete }) {
                 onClick={() => onCancel?.(booking.id, { remove: true })}
                 aria-label={`Delete booking for ${booking.name}`}
                 title="Delete booking"
-                className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm text-red-600 hover:shadow-sm"
+                className={`${actionButton} text-red-600`}
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>
