@@ -3,7 +3,9 @@ import { useState } from "react";
 
 const LINKS = [
   { href: "#features", label: "Features" },
+  { href: "#pricing", label: "Pricing" },
   { href: "#bookings", label: "Bookings" },
+  { href: "#contact", label: "Contact" },
 ];
 
 function Navbar({ onBookNow }) {

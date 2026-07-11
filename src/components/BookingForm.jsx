@@ -1,6 +1,6 @@
 import { useState } from "react";
-
-const SERVICES = ["General", "Consultation", "Haircut", "Phone Repair"];
+import { nowHHMM, todayISO } from "../lib/date";
+import { SERVICES } from "../lib/services";
 
 const EMPTY_FORM = {
   name: "",
@@ -10,16 +10,14 @@ const EMPTY_FORM = {
   phone: "",
 };
 
-// Local calendar date as YYYY-MM-DD. Avoids toISOString(), which shifts to UTC
-// and can hand back "yesterday" for anyone west of Greenwich.
-function todayISO() {
-  const now = new Date();
-  const offsetMs = now.getTimezoneOffset() * 60_000;
-  return new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
-}
-
-function validate(form) {
+// `original` is the booking being edited, if any. A booking that already sits
+// in the past stays valid as long as its date and time aren't touched —
+// otherwise you couldn't correct a typo in yesterday's customer name.
+function validate(form, original) {
   const errors = {};
+  const today = todayISO();
+  const dateUnchanged = original && form.date === original.date;
+  const timeUnchanged = original && form.time === original.time;
 
   if (!form.name.trim()) {
     errors.name = "Enter the name for the booking.";
@@ -27,20 +25,14 @@ function validate(form) {
 
   if (!form.date) {
     errors.date = "Choose a date.";
-  } else if (form.date < todayISO()) {
+  } else if (form.date < today && !dateUnchanged) {
     errors.date = "Choose a date that hasn't passed.";
   }
 
   if (!form.time) {
     errors.time = "Choose a time.";
-  } else if (form.date === todayISO()) {
-    const now = new Date();
-    const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(
-      now.getMinutes()
-    ).padStart(2, "0")}`;
-    if (form.time <= currentTime) {
-      errors.time = "That time has already passed today.";
-    }
+  } else if (form.date === today && form.time <= nowHHMM() && !timeUnchanged) {
+    errors.time = "That time has already passed today.";
   }
 
   if (form.phone.trim() && !/^[+\d][\d\s()-]{6,}$/.test(form.phone.trim())) {
@@ -64,39 +56,59 @@ function FieldError({ id, message }) {
   );
 }
 
-function BookingForm({ onBook }) {
-  const [form, setForm] = useState(EMPTY_FORM);
+function BookingForm({
+  onSubmit,
+  booking = null,
+  title = "Book appointment",
+  titleId = "booking-form-title",
+  submitLabel = "Confirm booking",
+}) {
+  const [form, setForm] = useState(() =>
+    booking
+      ? {
+          name: booking.name ?? "",
+          date: booking.date ?? "",
+          time: booking.time ?? "",
+          service: booking.service ?? "General",
+          phone: booking.phone ?? "",
+        }
+      : EMPTY_FORM
+  );
   const [errors, setErrors] = useState({});
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((f) => ({ ...f, [name]: value }));
-    // Clear the error for this field as soon as the user starts correcting it.
     setErrors((prev) => (prev[name] ? { ...prev, [name]: undefined } : prev));
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    const nextErrors = validate(form);
+    const nextErrors = validate(form, booking);
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       return;
     }
 
-    onBook({ ...form, name: form.name.trim(), phone: form.phone.trim() });
-    setForm(EMPTY_FORM);
+    onSubmit({ ...form, name: form.name.trim(), phone: form.phone.trim() });
+    if (!booking) setForm(EMPTY_FORM);
     setErrors({});
   };
 
+  // An existing booking may sit in the past; don't let `min` lock its own date
+  // out of the picker.
+  const minDate =
+    booking && booking.date < todayISO() ? booking.date : todayISO();
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      <h3 id="booking-form-title" className="text-2xl font-bold text-gray-800">
-        Book appointment
+      <h3 id={titleId} className="text-2xl font-bold text-gray-800">
+        {title}
       </h3>
 
       <div>
-        <label htmlFor="name" className="block mb-1 text-sm text-gray-700">
+        <label htmlFor="name" className="mb-1 block text-sm text-gray-700">
           Name
         </label>
         <input
@@ -114,7 +126,7 @@ function BookingForm({ onBook }) {
       </div>
 
       <div>
-        <label htmlFor="phone" className="block mb-1 text-sm text-gray-700">
+        <label htmlFor="phone" className="mb-1 block text-sm text-gray-700">
           Phone number <span className="text-gray-400">(optional)</span>
         </label>
         <input
@@ -132,7 +144,7 @@ function BookingForm({ onBook }) {
       </div>
 
       <div>
-        <label htmlFor="service" className="block mb-1 text-sm text-gray-700">
+        <label htmlFor="service" className="mb-1 block text-sm text-gray-700">
           Service
         </label>
         <select
@@ -152,7 +164,7 @@ function BookingForm({ onBook }) {
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label htmlFor="date" className="block mb-1 text-sm text-gray-700">
+          <label htmlFor="date" className="mb-1 block text-sm text-gray-700">
             Date
           </label>
           <input
@@ -160,7 +172,7 @@ function BookingForm({ onBook }) {
             type="date"
             name="date"
             value={form.date}
-            min={todayISO()}
+            min={minDate}
             onChange={handleChange}
             aria-invalid={Boolean(errors.date)}
             aria-describedby={errors.date ? "date-error" : undefined}
@@ -170,7 +182,7 @@ function BookingForm({ onBook }) {
         </div>
 
         <div>
-          <label htmlFor="time" className="block mb-1 text-sm text-gray-700">
+          <label htmlFor="time" className="mb-1 block text-sm text-gray-700">
             Time
           </label>
           <input
@@ -189,9 +201,9 @@ function BookingForm({ onBook }) {
 
       <button
         type="submit"
-        className="w-full px-4 py-2 bg-green-700 text-white rounded-lg hover:bg-green-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 transition active:scale-95"
+        className="w-full rounded-lg bg-green-700 px-4 py-2 text-white transition hover:bg-green-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 active:scale-95"
       >
-        Confirm booking
+        {submitLabel}
       </button>
     </form>
   );

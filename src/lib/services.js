@@ -1,0 +1,1 @@
+export const SERVICES = ["General", "Consultation", "Haircut", "Phone Repair"];

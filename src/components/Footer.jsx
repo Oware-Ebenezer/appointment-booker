@@ -24,8 +24,18 @@ function Footer() {
                 </a>
               </li>
               <li>
+                <a href="#pricing" className="hover:text-red-400">
+                  Pricing
+                </a>
+              </li>
+              <li>
                 <a href="#bookings" className="hover:text-red-400">
                   Bookings
+                </a>
+              </li>
+              <li>
+                <a href="#contact" className="hover:text-red-400">
+                  Contact
                 </a>
               </li>
             </ul>
